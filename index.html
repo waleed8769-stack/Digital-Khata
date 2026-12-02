@@ -7,59 +7,62 @@
 <meta name="apple-mobile-web-app-title" content="Khata">
 <title>Digital Khata</title>
 <style>
-:root{--ink:#16233A;--mute:#5E6B82;--paper:#F4F7FB;--card:#fff;--line:#D3DCEA;--due:#B3261E;--paid:#12755A;--blue:#1F4FD8}
+:root{--ink:#10231D;--mute:#56685F;--paper:#EEF3F0;--card:#fff;--line:#D2DDD7;--due:#B42318;--paid:#0B7A4B;--green:#0F3D33}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
-#main{max-width:560px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+body{font:19px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);-webkit-text-size-adjust:100%}
+#main{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.band{background:var(--green);color:#fff;padding:max(18px,env(safe-area-inset-top)) 18px 22px;border-radius:0 0 24px 24px}
+.wrap{padding:16px}
 h1,h2,h3{margin:0;line-height:1.15}
-h1{font-size:28px;letter-spacing:-.02em}
-h2{font-size:24px}
+h1{font-size:30px}h2{font-size:28px}h3{font-size:22px}
 button,input{font:inherit}
-button{cursor:pointer;border:0;border-radius:10px;padding:12px 16px;min-height:44px}
-.primary{background:var(--blue);color:#fff;font-weight:600}
-.paid{background:var(--paid);color:#fff;font-weight:600}
-.ghost{background:transparent;color:var(--blue);padding:10px 4px;text-decoration:none;font-weight:600}
-a.ghost{display:inline-flex;align-items:center;min-height:44px}
-input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);min-height:44px}
-input:focus,button:focus-visible,a:focus-visible{outline:3px solid #9DB6FF;outline-offset:1px}
-label{display:block;font-size:14px;color:var(--mute);margin:12px 0 0}
-label input{margin-top:4px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
-.who{margin:2px 0 0;font-size:13px;color:var(--mute);word-break:break-all}
-.total,.bal{display:flex;justify-content:space-between;align-items:baseline;border-top:3px double var(--ink);border-bottom:1px solid var(--line);padding:14px 0;margin:0 0 14px}
-.total strong,.bal strong{font-size:32px;font-variant-numeric:tabular-nums}
-.total strong{color:var(--due)}
-.bar{display:flex;gap:8px;margin-bottom:8px}
+button{cursor:pointer;border:0;border-radius:14px;padding:14px 18px;min-height:56px;font-weight:700;font-size:18px}
+.primary{background:var(--green);color:#fff}
+.paid{background:var(--paid);color:#fff}
+.billbtn{background:var(--due);color:#fff}
+.ghost{background:transparent;color:var(--green);padding:10px 4px;text-decoration:none;font-weight:700}
+.band .ghost{color:#fff}
+a.ghost{display:inline-flex;align-items:center;min-height:48px}
+.danger{background:#fff;color:var(--due);border:2px solid var(--due);width:100%;margin-top:28px}
+input{width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;background:#fff;color:var(--ink);min-height:56px}
+input:focus,button:focus-visible,a:focus-visible{outline:3px solid #7FC8A9;outline-offset:1px}
+label{display:block;font-size:16px;color:var(--mute);margin:14px 0 0;font-weight:600}
+label input{margin-top:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.who{margin:4px 0 0;font-size:14px;color:#B9D3C9;word-break:break-all}
+.tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:18px}
+.tot span{font-size:18px;color:#CFE3DB}
+.tot strong{font-size:44px;font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:10px;margin-bottom:14px}
 .bar input{flex:1;min-width:0}
 .list{list-style:none;margin:0;padding:0}
-.list li{border-bottom:1px solid var(--line)}
-.list li>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:none;color:inherit;text-align:left;padding:14px 2px;border-radius:0}
-.nm{display:flex;flex-direction:column;font-weight:600;min-width:0;overflow-wrap:anywhere}
-.nm small{font-weight:400;color:var(--mute)}
-.amt{font-variant-numeric:tabular-nums;font-weight:700;font-size:18px}
+.list li{margin-bottom:10px}
+.list li>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);color:inherit;text-align:left;padding:16px;border:1px solid var(--line);font-weight:400;min-height:72px}
+.nm{display:flex;flex-direction:column;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.nm small{font-weight:400;color:var(--mute);font-size:16px}
+.amt{font-variant-numeric:tabular-nums;font-weight:800;font-size:22px}
 .due{color:var(--due)}.clear{color:var(--paid)}
-.empty{color:var(--mute);padding:24px 0;text-align:center;list-style:none}
-.cust p{margin:4px 0 0;color:var(--mute)}
-.cust .bal{margin-top:14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ledger{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.lh,.le{display:grid;grid-template-columns:1fr 84px 84px}
-.lh{background:#E7EDF7;font-size:13px;color:var(--mute);font-weight:600}
-.lh span,.le span{padding:10px}
+.empty{color:var(--mute);padding:28px 0;text-align:center;list-style:none}
+.cphone{margin:6px 0 0;color:#CFE3DB;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ledger{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lh,.le{display:grid;grid-template-columns:1fr 96px 96px}
+.lh{background:#E1EAE5;font-size:15px;color:var(--mute);font-weight:700}
+.lh span,.le span{padding:12px}
 .lh span+span,.le span+span{border-left:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .le{border-top:1px solid var(--line)}
-.le small{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
-.le .b{color:var(--due);font-weight:600}
-.le .r{color:var(--paid);font-weight:600}
-#sheet .scrim{position:fixed;inset:0;background:rgba(10,20,40,.45)}
-#sheet .panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:18px 18px 0 0;padding:20px 16px max(20px,env(safe-area-inset-bottom))}
-.panel .two{margin-top:18px}
-.login{padding-top:12vh}
+.le small{display:block;color:var(--mute);font-size:15px;overflow-wrap:anywhere}
+.le .b{color:var(--due);font-weight:700}
+.le .r{color:var(--paid);font-weight:700}
+#sheet .scrim{position:fixed;inset:0;background:rgba(10,25,20,.5)}
+#sheet .panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:22px 16px max(22px,env(safe-area-inset-bottom))}
+.panel .two{margin-top:20px}
+.login{padding-top:10vh}
 .login p{color:var(--mute)}
-.login .primary{width:100%;margin-top:16px}
+.login .primary{width:100%;margin-top:18px}
 .err{color:var(--due);min-height:1.2em;margin:10px 0 0}
-#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:12px 14px;border-radius:10px;display:none;z-index:9}
+#toast{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));background:var(--ink);color:#fff;padding:14px 16px;border-radius:12px;display:none;z-index:9}
 </style>
 </head>
 <body>
@@ -70,7 +73,7 @@ label input{margin-top:4px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, onSnapshot, query, orderBy, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc, getDocs, deleteDoc, onSnapshot, query, orderBy, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBooYd3n03VZ3_Do8O1OvoFrVhfPgcPr_w",
@@ -101,7 +104,7 @@ function toast(msg) {
 
 function showLogin() {
   view = 'login';
-  $('#main').innerHTML = `<form id="login" class="login">
+  $('#main').innerHTML = `<form id="login" class="wrap login">
     <h1>Khata</h1><p>Sign in to see the shop accounts.</p>
     <label>Email<input id="em" type="email" autocomplete="username" required></label>
     <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
@@ -112,12 +115,12 @@ function showLogin() {
 function showHome() {
   view = 'home'; openId = null;
   if (unsubE) { unsubE(); unsubE = null; }
-  $('#main').innerHTML = `<header class="top"><div><h1>Khata</h1><p class="who">${esc(user.email)}</p></div>
-    <button class="ghost" data-a="logout">Log out</button></header>
-    <section class="total"><span>Total to collect</span><strong id="total">0</strong></section>
-    <div class="bar"><input id="search" type="search" placeholder="Search name or number" autocomplete="off">
+  $('#main').innerHTML = `<div class="band"><div class="top"><div><h1>Khata</h1><p class="who">${esc(user.email)}</p></div>
+    <button class="ghost" data-a="logout">Log out</button></div>
+    <div class="tot"><span>Total to collect</span><strong id="total">0</strong></div></div>
+    <div class="wrap"><div class="bar"><input id="search" type="search" placeholder="Search name or number" autocomplete="off">
     <button class="primary" data-a="newCustomer">Add customer</button></div>
-    <ul id="list" class="list"></ul>`;
+    <ul id="list" class="list"></ul></div>`;
   $('#search').addEventListener('input', e => { term = e.target.value.trim().toLowerCase(); renderList(); });
   renderList();
 }
@@ -137,11 +140,12 @@ function renderList() {
 
 function openCustomer(id) {
   view = 'customer'; openId = id; entries = [];
-  $('#main').innerHTML = `<header class="top"><button class="ghost" data-a="back">Back</button><a id="call" class="ghost" href="#">Call</a></header>
-    <section class="cust"><h2 id="cname"></h2><p id="cphone"></p>
-    <div class="bal"><span>Balance due</span><strong id="cbal"></strong></div>
-    <div class="two"><button class="primary" data-a="bill">Add bill</button><button class="paid" data-a="payment">Received</button></div></section>
-    <div class="ledger"><div class="lh"><span>Date</span><span>Bill</span><span>Received</span></div><div id="entries"></div></div>`;
+  $('#main').innerHTML = `<div class="band"><div class="top"><button class="ghost" data-a="back">‹ Back</button><a id="call" class="ghost" href="#">Call</a></div>
+    <h2 id="cname"></h2><p id="cphone" class="cphone"></p>
+    <div class="tot"><span>Balance due</span><strong id="cbal"></strong></div></div>
+    <div class="wrap"><div class="two"><button class="billbtn" data-a="bill">Add bill</button><button class="paid" data-a="payment">Received</button></div>
+    <div class="ledger"><div class="lh"><span>Date</span><span>Bill</span><span>Received</span></div><div id="entries"></div></div>
+    <button class="danger" data-a="delete">Delete customer</button></div>`;
   renderCustomer();
   unsubE = onSnapshot(query(collection(db, 'customers', id, 'entries'), orderBy('createdAt', 'desc')),
     snap => { entries = snap.docs.map(d => ({id: d.id, ...d.data()})); renderEntries(); },
@@ -154,9 +158,7 @@ function renderCustomer() {
   if (!c) { showHome(); return; }
   $('#cname').textContent = c.name;
   $('#cphone').textContent = c.phone || '';
-  const b = $('#cbal');
-  b.textContent = fmt(c.balance);
-  b.className = c.balance > 0 ? 'due' : 'clear';
+  $('#cbal').textContent = fmt(c.balance);
   const call = $('#call');
   call.style.display = c.phone ? '' : 'none';
   call.href = c.phone ? 'tel:' + c.phone.replace(/[^\d+]/g, '') : '#';
@@ -172,6 +174,28 @@ function renderEntries() {
       <span class="b">${e.type === 'bill' ? fmt(e.amount) : ''}</span>
       <span class="r">${e.type === 'payment' ? fmt(e.amount) : ''}</span></div>`;
   }).join('') : '<p class="empty">No entries yet. Add a bill or a payment.</p>';
+}
+
+async function deleteCustomer() {
+  const c = customers.find(x => x.id === openId);
+  if (!c || !confirm('Delete ' + c.name + '? All their bills and payments will be removed. This cannot be undone.')) return;
+  const id = openId;
+  try {
+    if (unsubE) { unsubE(); unsubE = null; }
+    const snap = await getDocs(collection(db, 'customers', id, 'entries'));
+    const refs = snap.docs.map(d => d.ref);
+    for (let i = 0; i < refs.length; i += 400) {
+      const b = writeBatch(db);
+      refs.slice(i, i + 400).forEach(r => b.delete(r));
+      await b.commit();
+    }
+    await deleteDoc(doc(db, 'customers', id));
+    showHome();
+    toast('Customer deleted.');
+  } catch (err) {
+    toast('Could not delete: ' + (err.code || err.message));
+    openCustomer(id);
+  }
 }
 
 function openSheet(kind) {
@@ -195,6 +219,7 @@ document.addEventListener('click', e => {
   else if (a === 'open') openCustomer(b.dataset.id);
   else if (a === 'back') showHome();
   else if (a === 'bill' || a === 'payment') openSheet(a);
+  else if (a === 'delete') deleteCustomer();
   else if (a === 'close') closeSheet();
 });
 
