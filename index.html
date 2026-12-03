@@ -69,7 +69,7 @@ label input{margin-top:6px}
 .sum .big{grid-column:1/-1;background:var(--green)}
 .sum .big span{color:#CFE3DB}
 .sum .big b{font-size:28px;color:#fff}
-.sh,.sr{display:grid;grid-template-columns:1fr 70px 70px 80px;font-size:15px}
+.sh,.sr{display:grid;grid-template-columns:1fr 62px 84px 76px;font-size:14px}
 .sh{background:#E1EAE5;font-weight:700;color:var(--mute)}
 .sh span,.sr span{padding:8px 6px}
 .sh span+span,.sr span+span{text-align:right;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -103,6 +103,7 @@ label input{margin-top:6px}
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
@@ -133,7 +134,7 @@ const SHOP = 'Jaddah Digital Color Lab';
 const hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 const recentOf = c => { const t = c.lastAt || c.createdAt; return t && t.toDate ? t.toDate().getTime() : Date.now(); };
 let sortBy = 'name', onlyDue = false, editId = null;
-let stmtName = '';
+let stmtName = '', stmtFile = null;
 let user = null, view = 'login', customers = [], entries = [], openId = null, term = '';
 let unsubC = null, unsubE = null, toastTimer = null;
 
@@ -301,8 +302,9 @@ function showStatement(from, to) {
       <span class="r">${e.type === 'payment' ? fmt(e.amount) : ''}</span><span>${fmt(bal)}</span></div>`;
   }).join('');
   $('#main').innerHTML = `<div class="nobar noprint"><button class="ghost" data-a="stback">‹ Back</button>
-    <button class="primary" data-a="print" style="flex:1">Save as PDF</button></div>
-    <p class="hint noprint">Tap Save as PDF, then use the Share icon on the print screen to save the file or send it on WhatsApp.</p>
+    <button class="primary" data-a="img" style="flex:1">Share as picture</button>
+    <button class="outline" data-a="print" style="width:auto;margin:0;padding:14px 16px">PDF</button></div>
+    <p class="hint noprint">Share as picture: send it on WhatsApp or save it in Photos. The PDF button opens the print screen.</p>
     <div class="doc"><p class="shop">${SHOP}</p><h2>Account statement</h2>
     <p class="meta"><b>${esc(c.name)}</b><br>${esc(c.phone)}${c.phone ? '<br>' : ''}Period: ${dOnly(start)} to ${dOnly(end)}</p>
     <div class="sum"><div><span>Balance before this period</span><b>${fmt(opening)}</b></div>
@@ -314,6 +316,30 @@ function showStatement(from, to) {
     ${rows || '<p class="empty">No entries in this period.</p>'}
     <p class="foot">Created on ${dt(new Date())}</p></div>`;
   window.scrollTo(0, 0);
+  stmtFile = null;
+  setTimeout(prepImage, 400);
+}
+
+async function prepImage() {
+  const el = document.querySelector('.doc');
+  if (!el || view !== 'statement' || !window.html2canvas) return;
+  try {
+    const canvas = await html2canvas(el, {scale: 2, backgroundColor: '#ffffff'});
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (view === 'statement') stmtFile = new File([blob], 'Statement - ' + stmtName + '.png', {type: 'image/png'});
+  } catch (err) {}
+}
+
+async function shareImage() {
+  if (!stmtFile) { toast(window.html2canvas ? 'Picture is getting ready. Try again in a moment.' : 'Picture tool did not load. Check the internet and try again.'); return; }
+  try {
+    if (navigator.canShare && navigator.canShare({files: [stmtFile]})) { await navigator.share({files: [stmtFile], title: SHOP}); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const url = URL.createObjectURL(stmtFile);
+  $('#sheet').innerHTML = `<div class="scrim" data-a="close"></div><div class="panel"><h3>Your picture</h3>
+    <p class="tip">Press and hold the picture, then tap Save to Photos.</p>
+    <img src="${url}" alt="Statement" style="width:100%;border:1px solid var(--line);border-radius:10px;margin-top:10px">
+    <button class="primary" data-a="close" style="width:100%;margin-top:16px">Close</button></div>`;
 }
 
 function printStatement() {
@@ -363,6 +389,7 @@ document.addEventListener('click', e => {
   else if (a === 'delete') deleteCustomer();
   else if (a === 'statement') openSheet('statement');
   else if (a === 'print') printStatement();
+  else if (a === 'img') shareImage();
   else if (a === 'stback') openCustomer(openId);
   else if (a === 'editEntry') openSheet('entry', b.dataset.id);
   else if (a === 'delEntry') deleteEntry();
