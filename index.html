@@ -88,6 +88,7 @@ label input{margin-top:6px}
 .tight .outline{margin-top:0;padding:14px 8px}
 .le{cursor:pointer}
 .panel .danger{margin-top:16px}
+#net{display:none;background:#B54708;color:#fff;padding:max(8px,env(safe-area-inset-top)) 14px 8px;font-size:15px;text-align:center}
 #sheet .scrim{position:fixed;inset:0;background:rgba(10,25,20,.5)}
 #sheet .panel{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:22px 16px max(22px,env(safe-area-inset-bottom));max-height:90vh;overflow:auto}
 .panel .two{margin-top:20px}
@@ -99,6 +100,7 @@ label input{margin-top:6px}
 </style>
 </head>
 <body>
+<div id="net">No internet. Entries are saved on this phone and will go online by themselves.</div>
 <div id="main"></div>
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
@@ -107,7 +109,7 @@ label input{margin-top:6px}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
-import { getFirestore, collection, doc, addDoc, getDocs, deleteDoc, updateDoc, onSnapshot, query, orderBy, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, getFirestore, collection, doc, addDoc, getDocs, deleteDoc, updateDoc, onSnapshot, query, orderBy, writeBatch, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBooYd3n03VZ3_Do8O1OvoFrVhfPgcPr_w",
@@ -120,7 +122,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-const db = getFirestore(app);
+let db;
+try { db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}); }
+catch (err) { db = getFirestore(app); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,6 +138,8 @@ const tOf = e => (e.createdAt && e.createdAt.toDate ? e.createdAt.toDate() : new
 const SHOP = 'Jaddah Digital Color Lab';
 const hm = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 const recentOf = c => { const t = c.lastAt || c.createdAt; return t && t.toDate ? t.toDate().getTime() : Date.now(); };
+const setNet = () => { $('#net').style.display = navigator.onLine ? 'none' : 'block'; };
+addEventListener('online', setNet); addEventListener('offline', setNet); setNet();
 let sortBy = 'name', onlyDue = false, editId = null;
 let stmtName = '', stmtFile = null;
 let user = null, view = 'login', customers = [], entries = [], openId = null, term = '';
@@ -159,14 +166,16 @@ function showHome() {
   view = 'home'; openId = null;
   if (unsubE) { unsubE(); unsubE = null; }
   $('#main').innerHTML = `<div class="band"><div class="top"><div><h1>Digital Bills</h1><p class="who">${esc(user.email)}</p></div>
-    <button class="ghost" data-a="logout">Log out</button></div>
+    <div><button class="ghost" data-a="backup">Backup</button> <button class="ghost" data-a="logout">Log out</button></div></div>
     <div class="tot"><span>Total to collect</span><strong id="total">0</strong></div></div>
     <div class="wrap"><div class="bar"><input id="search" type="search" placeholder="Search name or number" autocomplete="off">
     <button class="primary" data-a="newCustomer">Add customer</button></div>
     <div class="chips"><button class="chip" data-a="sort" data-v="name">A to Z</button><button class="chip" data-a="sort" data-v="due">Most due</button><button class="chip" data-a="sort" data-v="recent">Recent</button><button class="chip" data-a="onlydue">Only due</button></div>
+    <p class="tip" id="bk" style="margin:0 0 10px"></p>
     <ul id="list" class="list"></ul></div>`;
   $('#search').addEventListener('input', e => { term = e.target.value.trim().toLowerCase(); renderList(); });
   renderList();
+  showBackupNote();
 }
 
 function renderList() {
@@ -191,7 +200,7 @@ function openCustomer(id) {
     <h2 id="cname"></h2><p id="cphone" class="cphone"></p>
     <div class="tot"><span>Balance due</span><strong id="cbal"></strong></div></div>
     <div class="wrap"><div class="two"><button class="billbtn" data-a="bill">Add bill</button><button class="paid" data-a="payment">Received</button></div>
-    <div class="two tight"><button class="outline" data-a="statement">Statement PDF</button><button class="outline" data-a="remind">WhatsApp</button></div>
+    <div class="two tight"><button class="outline" data-a="statement">Statement</button><button class="outline" data-a="remind">WhatsApp</button></div>
     <p class="tip">Tap any entry to edit or delete it.</p>
     <div class="ledger"><div class="lh"><span>Date &amp; time</span><span>Bill</span><span>Received</span></div><div id="entries"></div></div>
     <button class="danger" data-a="delete">Delete customer</button></div>`;
@@ -229,6 +238,7 @@ async function deleteCustomer() {
   const c = customers.find(x => x.id === openId);
   if (!c || !confirm('Delete ' + c.name + '? All their bills and payments will be removed. This cannot be undone.')) return;
   const id = openId;
+  const fail = err => toast('Could not delete: ' + (err.code || err.message));
   try {
     if (unsubE) { unsubE(); unsubE = null; }
     const snap = await getDocs(collection(db, 'customers', id, 'entries'));
@@ -236,13 +246,13 @@ async function deleteCustomer() {
     for (let i = 0; i < refs.length; i += 400) {
       const b = writeBatch(db);
       refs.slice(i, i + 400).forEach(r => b.delete(r));
-      await b.commit();
+      b.commit().catch(fail);
     }
-    await deleteDoc(doc(db, 'customers', id));
+    deleteDoc(doc(db, 'customers', id)).catch(fail);
     showHome();
     toast('Customer deleted.');
   } catch (err) {
-    toast('Could not delete: ' + (err.code || err.message));
+    fail(err);
     openCustomer(id);
   }
 }
@@ -254,7 +264,7 @@ async function deleteEntry() {
     const batch = writeBatch(db);
     batch.delete(doc(db, 'customers', openId, 'entries', editId));
     batch.update(doc(db, 'customers', openId), {balance: increment(old.type === 'bill' ? -old.amount : old.amount)});
-    await batch.commit();
+    batch.commit().catch(err => toast('Could not delete: ' + (err.code || err.message)));
     closeSheet();
   } catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
 }
@@ -302,9 +312,8 @@ function showStatement(from, to) {
       <span class="r">${e.type === 'payment' ? fmt(e.amount) : ''}</span><span>${fmt(bal)}</span></div>`;
   }).join('');
   $('#main').innerHTML = `<div class="nobar noprint"><button class="ghost" data-a="stback">‹ Back</button>
-    <button class="primary" data-a="img" style="flex:1">Share as picture</button>
-    <button class="outline" data-a="print" style="width:auto;margin:0;padding:14px 16px">PDF</button></div>
-    <p class="hint noprint">Share as picture: send it on WhatsApp or save it in Photos. The PDF button opens the print screen.</p>
+    <button class="primary" data-a="img" style="flex:1">Share as picture</button></div>
+    <p class="hint noprint">Send the picture on WhatsApp or save it in Photos.</p>
     <div class="doc"><p class="shop">${SHOP}</p><h2>Account statement</h2>
     <p class="meta"><b>${esc(c.name)}</b><br>${esc(c.phone)}${c.phone ? '<br>' : ''}Period: ${dOnly(start)} to ${dOnly(end)}</p>
     <div class="sum"><div><span>Balance before this period</span><b>${fmt(opening)}</b></div>
@@ -320,18 +329,25 @@ function showStatement(from, to) {
   setTimeout(prepImage, 400);
 }
 
+let prepErr = '';
 async function prepImage() {
   const el = document.querySelector('.doc');
-  if (!el || view !== 'statement' || !window.html2canvas) return;
+  if (!el || view !== 'statement') return;
+  if (!window.html2canvas) { prepErr = 'picture tool not loaded'; return; }
   try {
     const canvas = await html2canvas(el, {scale: 2, backgroundColor: '#ffffff'});
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('empty picture');
     if (view === 'statement') stmtFile = new File([blob], 'Statement - ' + stmtName + '.png', {type: 'image/png'});
-  } catch (err) {}
+  } catch (err) { prepErr = err.message || String(err); }
 }
 
 async function shareImage() {
-  if (!stmtFile) { toast(window.html2canvas ? 'Picture is getting ready. Try again in a moment.' : 'Picture tool did not load. Check the internet and try again.'); return; }
+  if (!stmtFile) {
+    toast('Making picture…');
+    await prepImage();
+    if (!stmtFile) { toast('Could not make the picture (' + (prepErr || 'unknown') + '). Please take a screenshot instead.'); return; }
+  }
   try {
     if (navigator.canShare && navigator.canShare({files: [stmtFile]})) { await navigator.share({files: [stmtFile], title: SHOP}); return; }
   } catch (err) { if (err && err.name === 'AbortError') return; }
@@ -342,15 +358,52 @@ async function shareImage() {
     <button class="primary" data-a="close" style="width:100%;margin-top:16px">Close</button></div>`;
 }
 
-function printStatement() {
-  const old = document.title;
-  document.title = 'Statement - ' + stmtName;
-  window.onafterprint = () => { document.title = old; };
-  window.print();
+let backupFile = null;
+function showBackupNote() {
+  const el = $('#bk');
+  if (!el) return;
+  let t = 0;
+  try { t = +localStorage.getItem('lastBackup') || 0; } catch (e) {}
+  el.textContent = t ? 'Last backup: ' + dOnly(new Date(t)) : 'No backup yet. Tap Backup at the top.';
+}
+
+async function makeBackup() {
+  toast('Preparing backup…');
+  try {
+    const snap = await getDocs(collection(db, 'customers'));
+    const parts = await Promise.all(snap.docs.map(async d => ({
+      c: d.data(),
+      es: (await getDocs(collection(db, 'customers', d.id, 'entries'))).docs.map(x => x.data()).sort((a, b) => tOf(a) - tOf(b))
+    })));
+    const rows = [['Customer', 'Phone', 'Customer balance now', 'Date', 'Time', 'Type', 'Amount', 'Note', 'Added by']];
+    let n = 0;
+    parts.forEach(({c, es}) => {
+      if (!es.length) rows.push([c.name, c.phone, c.balance || 0, '', '', '', '', '', '']);
+      es.forEach(e => { const t = tOf(e); n++; rows.push([c.name, c.phone, c.balance || 0, ymd(t), hm(t), e.type === 'bill' ? 'Bill' : 'Received', e.amount, e.note, e.by]); });
+    });
+    const csv = '\ufeff' + rows.map(r => r.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    backupFile = new File([csv], 'Digital-Bills-backup-' + ymd(new Date()) + '.csv', {type: 'text/csv'});
+    $('#sheet').innerHTML = `<div class="scrim" data-a="close"></div><div class="panel"><h3>Backup ready</h3>
+      <p class="tip">${snap.size} customers and ${n} entries. Save the file in Files, or send it to yourself on WhatsApp. It opens in Excel.</p>
+      <button class="primary" data-a="saveBackup" style="width:100%;margin-top:16px">Save or send file</button>
+      <button class="ghost" data-a="close" style="width:100%">Close</button></div>`;
+  } catch (err) { toast('Backup failed: ' + (err.code || err.message)); }
+}
+
+async function saveBackup() {
+  if (!backupFile) return;
+  try { localStorage.setItem('lastBackup', String(Date.now())); } catch (e) {}
+  showBackupNote();
+  try {
+    if (navigator.canShare && navigator.canShare({files: [backupFile]})) { await navigator.share({files: [backupFile], title: 'Digital Bills backup'}); return; }
+  } catch (err) { if (err && err.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(backupFile); a.download = backupFile.name;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 function openSheet(kind, id) {
-  const titles = {customer: 'New customer', editCustomer: 'Edit customer', bill: 'Add bill', payment: 'Payment received', statement: 'Statement (PDF)'};
+  const titles = {customer: 'New customer', editCustomer: 'Edit customer', bill: 'Add bill', payment: 'Payment received', statement: 'Statement'};
   let title = titles[kind], fields = '', extra = '';
   if (kind === 'customer' || kind === 'editCustomer') {
     const c = kind === 'editCustomer' ? (customers.find(x => x.id === openId) || {}) : {};
@@ -388,7 +441,8 @@ document.addEventListener('click', e => {
   else if (a === 'bill' || a === 'payment') openSheet(a);
   else if (a === 'delete') deleteCustomer();
   else if (a === 'statement') openSheet('statement');
-  else if (a === 'print') printStatement();
+  else if (a === 'backup') makeBackup();
+  else if (a === 'saveBackup') saveBackup();
   else if (a === 'img') shareImage();
   else if (a === 'stback') openCustomer(openId);
   else if (a === 'editEntry') openSheet('entry', b.dataset.id);
@@ -412,12 +466,13 @@ document.addEventListener('submit', async e => {
   const v1 = $('#f1').value.trim(), v2 = $('#f2').value.trim();
   if (kind === 'statement') { closeSheet(); showStatement(v1, v2); return; }
   const btn = $('#save'); btn.disabled = true;
+  const fail = err => toast('Could not save: ' + (err.code || err.message));
   try {
     if (kind === 'customer') {
-      await addDoc(collection(db, 'customers'), {name: v1, phone: v2, balance: 0, createdAt: serverTimestamp()});
+      addDoc(collection(db, 'customers'), {name: v1, phone: v2, balance: 0, createdAt: serverTimestamp()}).catch(fail);
     } else if (kind === 'editCustomer') {
       if (!v1) { toast('Name cannot be empty.'); btn.disabled = false; return; }
-      await updateDoc(doc(db, 'customers', openId), {name: v1, phone: v2});
+      updateDoc(doc(db, 'customers', openId), {name: v1, phone: v2}).catch(fail);
     } else {
       const amt = parseFloat(v1);
       if (!(amt > 0)) { toast('Enter an amount above 0.'); btn.disabled = false; return; }
@@ -434,11 +489,11 @@ document.addEventListener('submit', async e => {
         batch.set(doc(collection(cref, 'entries')), {type: kind, amount: amt, note: v2, by: user.email, createdAt: when});
         batch.update(cref, {balance: increment(kind === 'bill' ? amt : -amt), lastAt: serverTimestamp()});
       }
-      await batch.commit();
+      batch.commit().catch(fail);
     }
     closeSheet();
   } catch (err) {
-    toast('Could not save: ' + (err.code || err.message));
+    fail(err);
     btn.disabled = false;
   }
 });
